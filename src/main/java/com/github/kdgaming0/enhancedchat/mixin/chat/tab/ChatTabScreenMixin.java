@@ -1,6 +1,7 @@
 package com.github.kdgaming0.enhancedchat.mixin.chat.tab;
 
 import com.github.kdgaming0.enhancedchat.chat.ChatFeatureState;
+import com.github.kdgaming0.enhancedchat.chat.access.ChatAccess;
 import com.github.kdgaming0.enhancedchat.chat.search.ChatSearchTheme;
 import com.github.kdgaming0.enhancedchat.chat.tabs.ChatTab;
 import com.github.kdgaming0.enhancedchat.chat.tabs.ChatTabButton;
@@ -54,7 +55,7 @@ public abstract class ChatTabScreenMixin extends Screen {
         }
 
         Minecraft mc = Minecraft.getInstance();
-        ChatComponent chat = mc.gui.getChat();
+        ChatComponent chat = ChatAccess.getChat(mc);
         ChatTabController tabs = ChatFeatureState.get().tabs();
 
         int tabY = height - TAB_BOTTOM_MARGIN - TAB_HEIGHT - ChatSearchTheme.extraOffset();

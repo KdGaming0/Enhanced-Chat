@@ -58,8 +58,8 @@ public abstract class ChatSearchScreenMixin extends Screen {
     @Unique private boolean ec$pendingRefresh    = false;
 
     // --- Match-count cache ----------------------------------------------
-    // countMatching runs regex strip over every message; cache the result
-    // and recompute only when the query or message list has changed.
+    // Recompute only when the query or history changes, including replacements at capacity.
+    @Unique private long    ec$cachedHistoryRevision = -1;
     @Unique private int     ec$cachedMatchCount;
     @Unique private int     ec$cachedTotalCount  = -1;
     @Unique private String  ec$cachedMatchInfo   = "";
@@ -195,8 +195,9 @@ public abstract class ChatSearchScreenMixin extends Screen {
         ChatSearchController search = ChatFeatureState.get().search();
         if (!search.isActive() || ec$searchBox == null || !search.isFiltering()) return;
 
-        ChatAccess access = (ChatAccess) Minecraft.getInstance().gui.getChat();
-        if (ec$matchCountDirty || access.ec$getAllMessages().size() != ec$cachedTotalCount) {
+        ChatAccess access = (ChatAccess) ChatAccess.getChat(Minecraft.getInstance());
+        if (ec$matchCountDirty || access.ec$getLineTracker().getRevision() != ec$cachedHistoryRevision
+                || access.ec$getAllMessages().size() != ec$cachedTotalCount) {
             ec$recomputeMatchCount(search, access);
         }
 
@@ -210,6 +211,7 @@ public abstract class ChatSearchScreenMixin extends Screen {
     @Unique
     private void ec$recomputeMatchCount(ChatSearchController search, ChatAccess access) {
         List<GuiMessage> messages = access.ec$getAllMessages();
+        ec$cachedHistoryRevision = access.ec$getLineTracker().getRevision();
         ec$cachedTotalCount    = messages.size();
         ec$cachedMatchCount    = search.countMatching(messages, access.ec$getLineTracker());
         ec$cachedMatchInfo     = ec$cachedMatchCount + "/" + ec$cachedTotalCount;
@@ -316,7 +318,7 @@ public abstract class ChatSearchScreenMixin extends Screen {
 
     @Unique
     private void ec$refreshChat() {
-        ChatComponent chat = Minecraft.getInstance().gui.getChat();
+        ChatComponent chat = ChatAccess.getChat(Minecraft.getInstance());
         chat.resetChatScroll();
         ((ChatAccess) chat).ec$refreshMessages();
         ec$matchCountDirty = true;

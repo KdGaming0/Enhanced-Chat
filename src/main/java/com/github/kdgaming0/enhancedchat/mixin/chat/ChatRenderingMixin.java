@@ -6,7 +6,6 @@ import com.github.kdgaming0.enhancedchat.chat.render.ChatGraphicsAccessProxy;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
-import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.multiplayer.chat.GuiMessage;
@@ -21,14 +20,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.List;
 
-/**
- * Adapter between vanilla {@link ChatComponent} and the chat-rendering feature classes.
- *
- * <p>The mixin holds one piece of persistent state — the per-instance {@link ChatLineTracker}
- * — and delegates every non-trivial decision to the feature classes. When all affected config
- * options are disabled and the player is off Hypixel, the proxy wrap still runs but every
- * lookup short-circuits to {@code null}, preserving vanilla behaviour exactly.
- */
+/** Tracks chat lines and reuses rendering proxies for selection outlines and hit testing. */
 @Mixin(ChatComponent.class)
 public abstract class ChatRenderingMixin implements ChatAccess {
 
@@ -39,11 +31,8 @@ public abstract class ChatRenderingMixin implements ChatAccess {
     @Shadow private int     chatScrollbarPos;
     @Shadow private boolean newMessageSinceScroll;
 
-    // Proxy reuse cache — avoids per-frame allocation when delegate/font/line-spacing are stable.
-    @Unique private ChatGraphicsAccessProxy      ec$renderProxy;
-    @Unique private ChatComponent.ChatGraphicsAccess ec$lastDelegate;
-    @Unique private Font                         ec$lastProxyFont;
-    @Unique private double                       ec$lastLineSpacing = -1.0;
+    @Unique private ChatGraphicsAccessProxy ec$renderProxy;
+    @Unique private ChatGraphicsAccessProxy ec$clickableTextProxy;
 
     @Shadow private int    getWidth() { throw new AssertionError(); }
     @Shadow private double getScale() { throw new AssertionError(); }
@@ -106,16 +95,7 @@ public abstract class ChatRenderingMixin implements ChatAccess {
         }
     }
 
-    /**
-     * Rebuilds the display queue while preserving the player's scroll offset.
-     * This prevents mod features that refresh the display (compact chat, message
-     * deletion, tab/search filters) from force-snapping the chat back to the bottom.
-     */
-    @Unique
-    private void ec$clampScrollPost() {
-        ec$clampScroll();
-    }
-
+    /** Rebuilds the display queue while preserving the player's scroll offset. */
     @Override
     public void ec$refreshMessages() {
         net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
@@ -151,18 +131,12 @@ public abstract class ChatRenderingMixin implements ChatAccess {
             ChatComponent.ChatGraphicsAccess access,
             int screenHeight, int ticks, ChatComponent.DisplayMode displayMode,
             Operation<Void> original,
-            @Local(argsOnly = true) GuiGraphicsExtractor graphics,
-            @Local(argsOnly = true) Font font) {
+            @Local(argsOnly = true) GuiGraphicsExtractor graphics) {
 
-        double lineSpacing = net.minecraft.client.Minecraft.getInstance().options.chatLineSpacing().get();
         ChatGraphicsAccessProxy proxy = ec$renderProxy;
-        if (proxy == null || ec$lastDelegate != access || ec$lastProxyFont != font
-                || ec$lastLineSpacing != lineSpacing) {
-            proxy              = new ChatGraphicsAccessProxy(access, this, graphics);
-            ec$renderProxy     = proxy;
-            ec$lastDelegate    = access;
-            ec$lastProxyFont   = font;
-            ec$lastLineSpacing = lineSpacing;
+        if (proxy == null) {
+            proxy = new ChatGraphicsAccessProxy(access, this, graphics);
+            ec$renderProxy = proxy;
         } else {
             proxy.prepareForFrame(access, graphics);
         }
@@ -183,8 +157,28 @@ public abstract class ChatRenderingMixin implements ChatAccess {
             int screenHeight, int ticks, ChatComponent.DisplayMode displayMode,
             Operation<Void> original) {
 
-        ChatGraphicsAccessProxy proxy = new ChatGraphicsAccessProxy(access, this, null);
+        ChatGraphicsAccessProxy proxy = ec$clickableTextProxy;
+        if (proxy == null) {
+            proxy = new ChatGraphicsAccessProxy(access, this, null);
+            ec$clickableTextProxy = proxy;
+        } else {
+            proxy.prepareForFrame(access, null);
+        }
         original.call(instance, proxy, screenHeight, ticks, displayMode);
+    }
+
+    @Inject(method = "addMessageToQueue", at = @At("TAIL"))
+    private void ec$markHistoryChanged(GuiMessage message, CallbackInfo ci) {
+        ec$lineTracker.markHistoryChanged();
+    }
+
+    @WrapOperation(
+            method = "addMessageToQueue",
+            at = @At(value = "INVOKE", target = "Ljava/util/List;removeLast()Ljava/lang/Object;"))
+    private <E> E ec$evictHistoryMessage(List<E> messages, Operation<E> original) {
+        E removed = original.call(messages);
+        ec$lineTracker.forgetMessage((GuiMessage) removed);
+        return removed;
     }
 
     // ---------- Line processing ----------

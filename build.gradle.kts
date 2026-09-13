@@ -8,10 +8,7 @@ plugins {
 version = "${property("mod.version")}+${sc.current.version}"
 base.archivesName = property("mod.id") as String
 
-val requiredJava: JavaVersion = when {
-    sc.current.parsed >= "26.1" -> JavaVersion.VERSION_25
-    else -> JavaVersion.VERSION_25
-}
+val requiredJava = JavaVersion.VERSION_25
 
 // This can be used for publishing on Modrinth and Curseforge
 val compatibleVersions: List<String> = sc.properties.rawOrNull("mod", "mc_releases")
@@ -144,8 +141,32 @@ tasks {
 }
 
 if (sc.current.version in compatibleVersions) {
-    val changelogFile = rootProject.file("CHANGELOG.md")
-    val publishChangelog = if (changelogFile.exists()) changelogFile.readText() else "No changelog provided."
+    val releaseVersion = property("mod.version").toString()
+    val publishChangelog = providers.fileContents(rootProject.layout.projectDirectory.file("CHANGELOG.md"))
+        .asText.map { text ->
+            val lines = text.lines()
+            val heading = "## Update $releaseVersion"
+            val matches = lines.indices.filter { lines[it].trimEnd() == heading }
+            require(matches.size == 1) {
+                "CHANGELOG.md must contain exactly one '$heading' section (found ${matches.size})."
+            }
+            val start = matches.single() + 1
+            val end = (start until lines.size).firstOrNull {
+                lines[it].matches(Regex("^##(?:\\s.*)?$"))
+            } ?: lines.size
+            lines.subList(start, end).joinToString("\n").trim().also {
+                require(it.isNotEmpty()) { "CHANGELOG.md section '$heading' is empty." }
+            }
+        }
+
+    tasks.register("printReleaseChangelog") {
+        group = "publishing"
+        description = "Preview the changelog section selected for this release without publishing."
+        inputs.property("changelog", publishChangelog)
+        doLast {
+            logger.lifecycle(inputs.properties.getValue("changelog").toString())
+        }
+    }
 
     publishMods {
         file.set(loomx.modJar.flatMap { it.archiveFile })

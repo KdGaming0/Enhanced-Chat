@@ -1,7 +1,6 @@
 package com.github.kdgaming0.enhancedchat.chat;
 
 import com.github.kdgaming0.enhancedchat.chat.render.ChatTextHelper;
-import com.github.kdgaming0.enhancedchat.chat.search.ChatSearchController;
 import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
 import net.minecraft.client.multiplayer.chat.GuiMessage;
 import net.minecraft.util.FormattedCharSequence;
@@ -10,10 +9,11 @@ import org.jspecify.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Locale;
 
 /**
  * Per-ChatComponent bookkeeping shared by every chat feature that needs to correlate a
- * displayed line with its source message or renderer.
+ * displayed line with its source message.
  *
  * <p>The map is keyed on the {@link FormattedCharSequence} stored inside each
  * {@link GuiMessage.Line}, which is unique per displayed line. This gives O(1) lookups for:
@@ -31,26 +31,27 @@ public final class ChatLineTracker {
     private final Reference2ObjectOpenHashMap<GuiMessage, List<GuiMessage.Line>> linesByMessage = new Reference2ObjectOpenHashMap<>();
     private final Reference2ObjectOpenHashMap<GuiMessage, String> searchableText = new Reference2ObjectOpenHashMap<>();
     private final Reference2ObjectOpenHashMap<GuiMessage, String> tabText = new Reference2ObjectOpenHashMap<>();
+    private long revision;
     private @Nullable GuiMessage pendingParent;
     private @Nullable GuiMessage selectedMessage;
 
-    /**
-     * Pre-computes the searchable/tab plain text for {@code parent}, but only for the feature
-     * that is actually filtering. When neither search nor tabs are filtering — the common case —
-     * this skips a full component flatten (+ regex strip + lowercase) per message, which on a
-     * {@code refreshTrimmedMessages} rebuild is paid once for every message in history.
-     * {@link #getSearchableText}/{@link #getTabText} fall back to on-demand computation, so the
-     * caches are purely an optimization.
-     */
     public void beginAddingLinesFor(GuiMessage parent) {
         this.pendingParent = parent;
-        ChatFeatureState state = ChatFeatureState.get();
-        if (state.search().isFiltering()) {
-            this.searchableText.put(parent, ChatSearchController.toSearchable(parent.content()));
-        }
-        if (state.tabs().isFiltering()) {
-            this.tabText.put(parent, ChatTextHelper.plainText(parent.content()));
-        }
+    }
+
+    public long getRevision() {
+        return revision;
+    }
+
+    public void markHistoryChanged() {
+        revision++;
+    }
+
+    public void forgetMessage(GuiMessage message) {
+        searchableText.remove(message);
+        tabText.remove(message);
+        if (selectedMessage == message) selectedMessage = null;
+        markHistoryChanged();
     }
 
     public void finishAddingLines() {
@@ -90,6 +91,7 @@ public final class ChatLineTracker {
      * when the message has no tracked lines (already trimmed or never displayed).
      */
     public List<GuiMessage.Line> takeLinesFor(GuiMessage message) {
+        forgetMessage(message);
         List<GuiMessage.Line> lines = linesByMessage.remove(message);
         if (lines == null) return List.of();
         for (GuiMessage.Line line : lines) {
@@ -102,10 +104,7 @@ public final class ChatLineTracker {
      * Discards all per-line state AND any active selection. Use on full history clear.
      */
     public void clearAll() {
-        byContent.clear();
-        linesByMessage.clear();
-        searchableText.clear();
-        tabText.clear();
+        clearLineMappings();
         selectedMessage = null;
     }
 
@@ -114,6 +113,8 @@ public final class ChatLineTracker {
      * display-queue rebuilds (e.g. rescale, tab switch) as long as the message still exists.
      */
     public void clearLineMappings() {
+        pendingParent = null;
+        markHistoryChanged();
         byContent.clear();
         linesByMessage.clear();
         searchableText.clear();
@@ -138,21 +139,25 @@ public final class ChatLineTracker {
     }
 
     /**
-     * Returns the pre-computed searchable plain text for a message, computing on demand if absent.
+     * Caches searchable text on demand until the message is evicted or the display is rebuilt.
      */
     public String getSearchableText(GuiMessage message) {
         String cached = searchableText.get(message);
         if (cached != null) return cached;
-        return ChatSearchController.toSearchable(message.content());
+        String plain = getTabText(message).toLowerCase(Locale.ROOT);
+        searchableText.put(message, plain);
+        return plain;
     }
 
     /**
-     * Returns the pre-computed tab plain text for a message, computing on demand if absent.
+     * Caches plain text on demand, shared by tab and search filtering.
      */
     public String getTabText(GuiMessage message) {
         String cached = tabText.get(message);
         if (cached != null) return cached;
-        return ChatTextHelper.plainText(message.content());
+        String plain = ChatTextHelper.plainText(message.content());
+        tabText.put(message, plain);
+        return plain;
     }
 
     private record Entry(GuiMessage parent) {

@@ -74,7 +74,7 @@ public final class ChatContextMenu {
     }
 
     private static void deleteMessage(GuiMessage message) {
-        ChatAccess access = (ChatAccess) Minecraft.getInstance().gui.getChat();
+        ChatAccess access = (ChatAccess) ChatAccess.getChat(Minecraft.getInstance());
         if (access.ec$getAllMessages().remove(message)) {
             access.ec$refreshMessages();
         }
@@ -82,7 +82,7 @@ public final class ChatContextMenu {
 
     private static void setHighlightedMessage(@Nullable GuiMessage message) {
         Minecraft mc = Minecraft.getInstance();
-        ChatAccess access = (ChatAccess) mc.gui.getChat();
+        ChatAccess access = (ChatAccess) ChatAccess.getChat(mc);
         access.ec$getLineTracker().setSelectedMessage(message);
     }
 

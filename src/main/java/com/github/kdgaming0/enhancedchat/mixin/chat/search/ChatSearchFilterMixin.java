@@ -1,6 +1,7 @@
 package com.github.kdgaming0.enhancedchat.mixin.chat.search;
 
 import com.github.kdgaming0.enhancedchat.chat.ChatFeatureState;
+import com.github.kdgaming0.enhancedchat.chat.access.ChatAccess;
 import com.github.kdgaming0.enhancedchat.config.EnhancedChatConfig;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -19,7 +20,7 @@ public class ChatSearchFilterMixin {
     @WrapMethod(method = "addMessageToDisplayQueue")
     private void ec$filterBySearch(GuiMessage message, Operation<Void> original) {
         if (!EnhancedChatConfig.enableChatSearch
-                || ChatFeatureState.get().search().matches(message)) {
+                || ChatFeatureState.get().search().matches(message, ((ChatAccess) this).ec$getLineTracker())) {
             original.call(message);
         }
     }

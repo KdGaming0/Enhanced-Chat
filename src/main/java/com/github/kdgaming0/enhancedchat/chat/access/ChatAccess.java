@@ -2,6 +2,8 @@ package com.github.kdgaming0.enhancedchat.chat.access;
 
 import com.github.kdgaming0.enhancedchat.chat.ChatLineTracker;
 import net.minecraft.client.multiplayer.chat.GuiMessage;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.ChatComponent;
 
 import java.util.List;
 
@@ -11,6 +13,14 @@ import java.util.List;
  * scaled geometry, and the per-instance {@link ChatLineTracker}.
  */
 public interface ChatAccess {
+
+    static ChatComponent getChat(Minecraft minecraft) {
+        //? if >= 26.2 {
+        //return minecraft.gui.hud.getChat();
+        //?} else {
+        return minecraft.gui.getChat();
+        //?}
+    }
 
     List<GuiMessage> ec$getAllMessages();
 

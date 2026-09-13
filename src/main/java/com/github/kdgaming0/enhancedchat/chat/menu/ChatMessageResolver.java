@@ -42,7 +42,7 @@ public final class ChatMessageResolver {
      */
     public static @Nullable GuiMessage resolve(double screenY) {
         Minecraft mc = Minecraft.getInstance();
-        ChatComponent chat = mc.gui.getChat();
+        ChatComponent chat = ChatAccess.getChat(mc);
         ChatAccess access = (ChatAccess) chat;
 
         List<GuiMessage.Line> trimmed = access.ec$getTrimmedMessages();
@@ -114,7 +114,7 @@ public final class ChatMessageResolver {
         TextColor color = style.getColor();
         if (color != null) {
             ChatFormatting fmt = FORMAT_BY_RGB.get(color.getValue());
-            if (fmt != null) sb.append('&').append(fmt.getChar());
+            if (fmt != null) sb.append('&').append(fmt.toString().charAt(1));
         }
         if (style.isBold()) sb.append("&l");
         if (style.isItalic()) sb.append("&o");
@@ -126,8 +126,9 @@ public final class ChatMessageResolver {
     private static Int2ObjectMap<ChatFormatting> buildColorLookup() {
         Int2ObjectOpenHashMap<ChatFormatting> map = new Int2ObjectOpenHashMap<>(16);
         for (ChatFormatting fmt : ChatFormatting.values()) {
-            if (fmt.isColor() && fmt.getColor() != null) {
-                map.put((int) fmt.getColor(), fmt);
+            TextColor color = TextColor.fromLegacyFormat(fmt);
+            if (color != null) {
+                map.put(color.getValue(), fmt);
             }
         }
         return Int2ObjectMaps.unmodifiable(map);

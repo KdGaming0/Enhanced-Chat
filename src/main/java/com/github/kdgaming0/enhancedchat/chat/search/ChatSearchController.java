@@ -2,7 +2,6 @@ package com.github.kdgaming0.enhancedchat.chat.search;
 
 import com.github.kdgaming0.enhancedchat.chat.ChatLineTracker;
 import com.github.kdgaming0.enhancedchat.chat.render.ChatTextHelper;
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.multiplayer.chat.GuiMessage;
 import net.minecraft.network.chat.Component;
 
@@ -26,8 +25,7 @@ public final class ChatSearchController {
     private String[] tokens = NO_TOKENS;
 
     public static String toSearchable(Component content) {
-        String plain = ChatFormatting.stripFormatting(content.getString());
-        return ChatTextHelper.stripCompactSuffix(plain).toLowerCase(Locale.ROOT);
+        return ChatTextHelper.plainText(content).toLowerCase(Locale.ROOT);
     }
 
     public boolean isActive() {
@@ -60,24 +58,11 @@ public final class ChatSearchController {
 
     public boolean matches(Component content) {
         if (!isFiltering()) return true;
-        String plain = toSearchable(content);
-        for (String token : tokens) {
-            if (!plain.contains(token)) return false;
-        }
-        return true;
+        return matchesTokens(toSearchable(content));
     }
 
-    public boolean matches(GuiMessage message) {
-        return matches(message.content());
-    }
-
-    public int countMatching(List<GuiMessage> messages) {
-        if (!isFiltering()) return messages.size();
-        int count = 0;
-        for (GuiMessage msg : messages) {
-            if (matches(msg)) count++;
-        }
-        return count;
+    public boolean matches(GuiMessage message, ChatLineTracker tracker) {
+        return !isFiltering() || matchesTokens(tracker.getSearchableText(message));
     }
 
     public int countMatching(List<GuiMessage> messages, ChatLineTracker tracker) {

@@ -98,7 +98,7 @@ public abstract class ChatContextMenuMixin extends Screen {
     @Unique
     private void ec$directCopy(GuiMessage message, int x, int y) {
         Minecraft mc = Minecraft.getInstance();
-        ChatAccess access = (ChatAccess) mc.gui.getChat();
+        ChatAccess access = (ChatAccess) ChatAccess.getChat(mc);
 
         access.ec$getLineTracker().setSelectedMessage(message);
         mc.keyboardHandler.setClipboard(ChatMessageResolver.toRawText(message.content()));
