@@ -1,6 +1,7 @@
 package com.github.kdgaming0.enhancedchat.chat.menu;
 
 import com.github.kdgaming0.enhancedchat.chat.access.ChatAccess;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -145,7 +146,7 @@ public final class ChatContextMenu {
         boolean inside = mouseX >= menuX && mouseX <= menuX + menuWidth
                 && mouseY >= menuY && mouseY <= menuY + menuHeight;
 
-        if (inside && button == 0) {
+        if (inside && button == InputConstants.MOUSE_BUTTON_LEFT) {
             for (int i = 0; i < buttons.size(); i++) {
                 if (buttons.get(i).isOver(mouseX, mouseY)) {
                     fireAction(i);

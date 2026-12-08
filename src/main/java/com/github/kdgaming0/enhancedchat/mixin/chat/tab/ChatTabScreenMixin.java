@@ -16,7 +16,7 @@ import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -72,7 +72,7 @@ public abstract class ChatTabScreenMixin extends Screen {
     private void ec$restoreInputFocusAfterHistoryNav(
             KeyEvent keyEvent, CallbackInfoReturnable<Boolean> cir) {
         int key = keyEvent.key();
-        if ((key == GLFW.GLFW_KEY_UP || key == GLFW.GLFW_KEY_DOWN) && getFocused() != input) {
+        if ((key == InputConstants.KEY_UP || key == InputConstants.KEY_DOWN) && getFocused() != input) {
             setFocused(input);
         }
     }

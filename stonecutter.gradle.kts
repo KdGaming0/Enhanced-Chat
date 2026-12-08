@@ -15,7 +15,8 @@ stonecutter parameters {
 
 val releaseVersions = listOf(
     "26.1",
-    "26.2"
+    "26.2",
+    "26.3"
 )
 
 stonecutter tasks {

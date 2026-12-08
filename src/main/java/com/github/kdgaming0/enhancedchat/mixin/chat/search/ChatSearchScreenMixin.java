@@ -15,7 +15,7 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.multiplayer.chat.GuiMessage;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Util;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -119,13 +119,13 @@ public abstract class ChatSearchScreenMixin extends Screen {
         int key = event.key();
         ChatSearchController search = ChatFeatureState.get().search();
 
-        if (key == GLFW.GLFW_KEY_F && event.hasControlDown()) {
+        if (key == InputConstants.KEY_F && event.hasControlDown()) {
             ec$toggleSearch();
             cir.setReturnValue(true);
             return;
         }
 
-        if (key == GLFW.GLFW_KEY_ESCAPE && search.isActive() && ec$handleEscape(search)) {
+        if (key == InputConstants.KEY_ESCAPE && search.isActive() && ec$handleEscape(search)) {
             cir.setReturnValue(true);
         }
     }

@@ -24,3 +24,12 @@ deps.fabric_api = "0.158.0+26.2"
 deps.midnightlib_version = "1.9.3+26.2-fabric"
 deps.hm_api_version = "1.0.4+26.2"
 deps.modmenu_version = "20.0.1"
+
+["26.3"]
+mod.mc_compat = "~26.3"
+mod.mc_releases = ["26.3"]
+
+deps.fabric_api = "0.166.2+26.3"
+deps.midnightlib_version = "1.9.3+26.3-fabric"
+deps.hm_api_version = "1.0.5+26.3"
+deps.modmenu_version = "21.0.1"
