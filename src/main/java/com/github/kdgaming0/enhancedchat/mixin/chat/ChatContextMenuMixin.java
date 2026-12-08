@@ -12,7 +12,7 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.multiplayer.chat.GuiMessage;
 import net.minecraft.network.chat.Component;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -28,9 +28,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class ChatContextMenuMixin extends Screen {
 
     @Unique
-    private static final int MOUSE_BUTTON_LEFT = 0;
+    private static final int MOUSE_BUTTON_LEFT = InputConstants.MOUSE_BUTTON_LEFT;
     @Unique
-    private static final int MOUSE_BUTTON_RIGHT = 1;
+    private static final int MOUSE_BUTTON_RIGHT = InputConstants.MOUSE_BUTTON_RIGHT;
 
     @Unique
     private final ChatContextMenu ec$contextMenu = new ChatContextMenu();
@@ -75,7 +75,7 @@ public abstract class ChatContextMenuMixin extends Screen {
 
     @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
     private void ec$onKeyPressed(KeyEvent event, CallbackInfoReturnable<Boolean> cir) {
-        if (event.key() == GLFW.GLFW_KEY_ESCAPE && ec$contextMenu.isOpen()) {
+        if (event.key() == InputConstants.KEY_ESCAPE && ec$contextMenu.isOpen()) {
             ec$contextMenu.close();
             cir.setReturnValue(true);
         }
